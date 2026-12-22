@@ -81,7 +81,7 @@ Write code using Monaco Editor with a familiar VS Code-like editing experience.
 
 ### ▶️ Instant Code Execution
 
-Execute supported programming languages through Judge0 integration.
+Execute supported programming languages through JDOODLE integration.
 
 </td>
 <td width="50%">
@@ -128,7 +128,7 @@ Access collaboration, editing, execution, and AI assistance in one application.
 - **Language Selection:** Switch between supported programming languages.
 - **Syntax-Aware Editing:** Work with language-specific editor support.
 - **Integrated Output Panel:** Inspect program output and execution feedback.
-- **Judge0 Integration:** Submit source code for execution through the backend.
+- **JDOODLE Integration:** Submit source code for execution through the backend.
 
 ### 3. 🤖 AI Coding Assistant
 
@@ -148,47 +148,6 @@ CodeSinc integrates Google Gemini to provide AI-powered coding assistance direct
 
 ---
 
-## 🖼️ Application Preview
-
-Add screenshots of your actual application to the repository.
-
-Recommended directory:
-
-```text
-docs/
-└── screenshots/
-    ├── editor.png
-    ├── ai-assistant.png
-    ├── output-panel.png
-    └── collaboration.png
-```
-
-After adding the screenshots, use the following section:
-
-<!--
-<div align="center">
-
-### Collaborative Code Editor
-
-<img src="docs/screenshots/editor.png" width="90%" alt="CodeSinc Editor"/>
-
-### AI Coding Assistant
-
-<img src="docs/screenshots/ai-assistant.png" width="90%" alt="AI Assistant"/>
-
-### Code Execution
-
-<img src="docs/screenshots/output-panel.png" width="90%" alt="Code Execution"/>
-
-### Real-Time Collaboration
-
-<img src="docs/screenshots/collaboration.png" width="90%" alt="Collaboration"/>
-
-</div>
--->
-
----
-
 ## 🧰 Technology Stack
 
 | Category | Technologies |
@@ -201,7 +160,7 @@ After adding the screenshots, use the following section:
 | Real-Time Communication | Socket.IO |
 | HTTP Communication | Axios |
 | Routing | React Router |
-| Code Execution | Judge0 API |
+| Code Execution | JDOODLE |
 | AI Integration | Google Gemini API |
 
 ---
@@ -232,7 +191,7 @@ flowchart TB
         AIS["Gemini Service"]
     end
 
-    J0["Judge0 API"]
+    J0["JDOODLE"]
     GM["Google Gemini API"]
 
     U --> FE
@@ -265,7 +224,7 @@ flowchart TB
 | Flow | Communication | Responsibility |
 |---|---|---|
 | Collaboration | React ↔ Socket.IO ↔ Node.js | Room events, shared code updates, cursor and presence events |
-| Code Execution | React → Express → Judge0 | Submit source code and return execution results |
+| Code Execution | React → Express → JDOODLE | Submit source code and return execution results |
 | AI Assistance | React → Express → Gemini Service → Gemini API | Process AI requests and return assistant responses |
 
 ---
@@ -288,7 +247,7 @@ Editor updates and collaboration events are communicated through Socket.IO so co
 
 The user selects a programming language and runs the program.
 
-The application sends the source code to the backend, which communicates with Judge0 and returns the execution result to the output panel.
+The application sends the source code to the backend, which communicates with JDOODLE and returns the execution result to the output panel.
 
 ### 5. Get AI Coding Assistance
 
@@ -500,7 +459,7 @@ You can now create a room, invite collaborators, write and execute code, and try
 | `PORT` | `server/.env` | Backend listening port |
 | `VITE_SERVER_URL` | `client/.env` | Backend base URL used by the frontend |
 | Gemini API configuration | `server/.env` | Credentials and configuration for Gemini integration |
-| Judge0 configuration | `server/.env` | Execution API endpoint and credentials, if required |
+| JDOODLE configuration | `server/.env` | Execution API endpoint and credentials, if required |
 
 **Important:**
 
