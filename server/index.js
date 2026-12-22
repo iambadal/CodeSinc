@@ -30,17 +30,17 @@ const COLORS = [
   "#F97316", "#6366F1",
 ];
 
-const JUDGE0_URL = "https://ce.judge0.com";
+const JDOODLE_URL = "https://api.jdoodle.com/v1/execute";
 
-const LANGUAGE_IDS = {
-  javascript: 63,
-  python: 71,
-  cpp: 54,
-  c: 50,
-  java: 62,
-  go: 60,
-  rust: 73,
-  typescript: 74,
+const JDOODLE_LANGUAGES = {
+  javascript: "nodejs",
+  python: "python3",
+  cpp: "cpp17",
+  c: "c",
+  java: "java",
+  go: "go",
+  rust: "rust",
+  typescript: "typescript",
 };
 
 const DEFAULT_ROOM_CODE = `// Real-Time Collaborative Editor\n// Select a language and start typing\n\nfunction main() {\n  console.log("Hello, Collaborative Coding!");\n}\n\nmain();\n`;
@@ -48,9 +48,9 @@ const MAX_SAVED_ROOM_CODE_LENGTH = 1_000_000;
 
 app.post("/api/execute", async (req, res) => {
   const { code, language, stdin = "" } = req.body;
-  const languageId = LANGUAGE_IDS[language];
+  const jdoodleLanguage = JDOODLE_LANGUAGES[language];
 
-  if (!languageId) {
+  if (!jdoodleLanguage) {
     return res.json({
       stdout: "",
       stderr: `Language '${language}' is not supported.`,
@@ -59,40 +59,54 @@ app.post("/api/execute", async (req, res) => {
     });
   }
 
+  if (!process.env.JDOODLE_CLIENT_ID || !process.env.JDOODLE_CLIENT_SECRET) {
+    return res.json({
+      stdout: "",
+      stderr: "JDoodle is not configured. Add JDOODLE_CLIENT_ID and JDOODLE_CLIENT_SECRET to server/.env.",
+      compile_output: "",
+      status: "Execution Error",
+    });
+  }
+
+  if (typeof code !== "string") {
+    return res.json({ stdout: "", stderr: "Code must be provided as text.", compile_output: "", status: "Execution Error" });
+  }
+
   try {
-    const submitRes = await axios.post(
-      `${JUDGE0_URL}/submissions?base64_encoded=false`,
-      { source_code: code, language_id: languageId, stdin },
-      { headers: { "Content-Type": "application/json" } }
+    const { data } = await axios.post(
+      JDOODLE_URL,
+      {
+        clientId: process.env.JDOODLE_CLIENT_ID,
+        clientSecret: process.env.JDOODLE_CLIENT_SECRET,
+        script: code,
+        stdin: typeof stdin === "string" ? stdin : "",
+        language: jdoodleLanguage,
+        versionIndex: "0",
+      },
+      { headers: { "Content-Type": "application/json" }, timeout: 30000 }
     );
 
-    const token = submitRes.data.token;
-    if (!token) throw new Error("Failed to receive execution token");
-
-    let result;
-    for (let i = 0; i < 10; i++) {
-      await new Promise((r) => setTimeout(r, 1000));
-      const pollRes = await axios.get(
-        `${JUDGE0_URL}/submissions/${token}?base64_encoded=false`,
-        { headers: { "Content-Type": "application/json" } }
-      );
-      result = pollRes.data;
-      if (result.status?.id > 2) break;
-    }
-
-    const { stdout, stderr, compile_output, status, time, memory } = result || {};
+    const output = data.output || "";
+    const compileFailure = /(^|\n)(?:\s*(?:\w+\.\w+:\d+:\d*:)?\s*(?:fatal error:|error:|syntaxerror:|indentationerror:|compilation failed)|.*\b(?:syntaxerror|compilation error|cannot find symbol|undefined reference)\b)/i.test(output);
+    const runtimeFailure = /traceback \(most recent call last\)|\b(?:referenceerror|typeerror|rangeerror|segmentation fault|panic: runtime error)\b/i.test(output);
+    const failed = data.statusCode !== 200 || compileFailure || runtimeFailure;
     res.json({
-      stdout: stdout || "",
-      stderr: stderr || "",
-      compile_output: compile_output || "",
-      status: status?.description || "Completed",
-      time: time ? `${parseFloat(time).toFixed(3)}s` : null,
-      memory: memory ? `${(memory / 1024).toFixed(1)} MB` : null,
+      stdout: failed ? "" : output,
+      stderr: runtimeFailure || (failed && !compileFailure) ? output || `JDoodle returned status ${data.statusCode}.` : "",
+      compile_output: compileFailure ? output : "",
+      status: compileFailure ? "Compilation Error" : runtimeFailure ? "Runtime Error" : failed ? "Execution Error" : "Completed",
+      time: data.cpuTime ? `${data.cpuTime}s` : null,
+      memory: data.memory ? `${(Number(data.memory) / 1024).toFixed(1)} MB` : null,
     });
   } catch (err) {
+    console.error("JDoodle Error:", {
+      url: err.config?.url,
+      status: err.response?.status,
+      data: err.response?.data,
+    });
     res.json({
       stdout: "",
-      stderr: err.response?.data?.message || err.message || "Execution service unavailable.",
+      stderr: err.response?.data?.message || err.response?.data?.error || err.message || "Execution service unavailable.",
       compile_output: "",
       status: "Execution Error",
     });
@@ -113,7 +127,7 @@ io.on("connection", (socket) => {
       const hasValidSavedState =
         typeof savedState?.code === "string" &&
         savedState.code.length <= MAX_SAVED_ROOM_CODE_LENGTH &&
-        Object.prototype.hasOwnProperty.call(LANGUAGE_IDS, savedState.language);
+        Object.prototype.hasOwnProperty.call(JDOODLE_LANGUAGES, savedState.language);
 
       rooms[roomId] = {
         code: hasValidSavedState ? savedState.code : DEFAULT_ROOM_CODE,

@@ -248,7 +248,7 @@ export default function OutputPanel({
                 <span className="spinner" />
                 <div>
                   <div className="running-label">Executing…</div>
-                  <div className="running-sub">Sending to Judge0 sandbox</div>
+                  <div className="running-sub">Sending to JDoodle</div>
                 </div>
               </div>
             )}
