@@ -1,0 +1,25 @@
+{
+  "name": "codesinc",
+  "version": "1.0.0",
+  "description": "<div align=\"center\">",
+  "main": "index.js",
+  "scripts": {
+    "client": "npm run dev --prefix client",
+    "server": "npm run dev --prefix server",
+    "dev": "concurrently \"npm run server\" \"npm run client\""
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/iambadal/CodeSinc.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/iambadal/CodeSinc/issues"
+  },
+  "homepage": "https://github.com/iambadal/CodeSinc#readme",
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}
